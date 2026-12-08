@@ -1,9 +1,10 @@
 name: 티스토리 발행 알림
 
 on:
-  pull_request:
-    types: [closed]
+  push:
     branches: [main]
+    paths:
+      - 'content/posts/**'
 
 permissions:
   contents: read
@@ -11,7 +12,6 @@ permissions:
 
 jobs:
   notify:
-    if: github.event.pull_request.merged == true
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -21,10 +21,8 @@ jobs:
       - name: Find new posts and create issues
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PR_TITLE: ${{ github.event.pull_request.title }}
         run: |
-          # PR의 변경된 파일 목록을 GitHub API로 가져오기
-          FILES=$(gh pr diff ${{ github.event.pull_request.number }} --name-only | grep '^content/posts/.*\.md$' || true)
+          FILES=$(git diff --name-only --diff-filter=A HEAD~1 HEAD -- 'content/posts/*.md' || true)
 
           if [ -z "$FILES" ]; then
             echo "No new posts found"
@@ -36,19 +34,15 @@ jobs:
               continue
             fi
 
-            # front matter에서 제목 추출
             TITLE=$(sed -n 's/^title: "\(.*\)"/\1/p' "$FILE" | head -1)
             if [ -z "$TITLE" ]; then
               TITLE=$(basename "$FILE" .md)
             fi
 
-            # front matter에서 태그 추출
             TAGS=$(sed -n 's/^tags: \[\(.*\)\]/\1/p' "$FILE" | head -1)
 
-            # front matter 이후 본문만 추출 (두 번째 --- 이후)
             BODY=$(awk 'BEGIN{c=0} /^---$/{c++; next} c>=2{print}' "$FILE")
 
-            # GitHub Issue 생성
             gh issue create \
               --title "📋 티스토리에 올려주세요: ${TITLE}" \
               --label "tistory" \
