@@ -3,6 +3,7 @@
 import os
 import json
 import base64
+import urllib.request
 from datetime import datetime, timezone, timedelta
 from openai import OpenAI
 
@@ -106,13 +107,12 @@ JSON으로 반환: {{"title": "...", "tags": ["...", "..."], "body": "..."}}
             size="1792x1024",
             quality="standard",
             n=1,
-            response_format="b64_json",
         )
+        img_url = img_resp.data[0].url
         os.makedirs(IMAGES_DIR, exist_ok=True)
         thumb_file = f"{slug}.png"
         thumb_path = os.path.join(IMAGES_DIR, thumb_file)
-        with open(thumb_path, "wb") as f:
-            f.write(base64.b64decode(img_resp.data[0].b64_json))
+        urllib.request.urlretrieve(img_url, thumb_path)
         thumb_url = f"/images/thumbnails/{thumb_file}"
         print(f"Thumbnail: {thumb_path}")
     except Exception as e:
