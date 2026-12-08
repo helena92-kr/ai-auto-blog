@@ -15,13 +15,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
 
       - name: Find new posts and create issues
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
         run: |
-          # 머지된 PR에서 추가된 포스트 파일 찾기
-          FILES=$(git diff --name-only HEAD~1 HEAD -- 'content/posts/*.md' || true)
+          # PR의 변경된 파일 목록을 GitHub API로 가져오기
+          FILES=$(gh pr diff ${{ github.event.pull_request.number }} --name-only | grep '^content/posts/.*\.md$' || true)
 
           if [ -z "$FILES" ]; then
             echo "No new posts found"
@@ -49,21 +52,18 @@ jobs:
             gh issue create \
               --title "📋 티스토리에 올려주세요: ${TITLE}" \
               --label "tistory" \
-              --body "$(cat <<ISSUEEOF
-          ## ${TITLE}
+              --body "## ${TITLE}
 
-          **태그**: ${TAGS}
+**태그**: ${TAGS}
 
-          ---
+---
 
-          아래 내용을 티스토리 에디터에 복사해서 붙여넣으세요.
-          마크다운 모드로 전환한 뒤 붙여넣으면 서식이 유지됩니다.
+아래 내용을 티스토리 에디터에 복사해서 붙여넣으세요.
+**마크다운 모드**로 전환한 뒤 붙여넣으면 서식이 유지됩니다.
 
-          ---
+---
 
-          ${BODY}
-          ISSUEEOF
-          )"
+${BODY}"
 
             echo "Created issue for: $TITLE"
           done
