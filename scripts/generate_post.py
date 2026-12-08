@@ -91,54 +91,42 @@ JSON으로 반환: {{"title": "...", "tags": ["...", "..."], "body": "..."}}
     slug = TODAY + "-" + category["name"] + "-" + title[:30].replace(" ", "-").lower()
     slug = "".join(c for c in slug if c.isalnum() or c in "-_")
 
-    # 썸네일 생성
+    # 썸네일 생성 (Responses API + image_generation 도구)
     thumb_path = ""
     thumb_url = ""
     try:
         img_prompt = (
-            f"Clean, modern blog thumbnail illustration for: {title}. "
-            "Flat design style, vibrant gradient background, "
-            "minimal icons and shapes, no text, no letters, no words. "
-            "Professional tech blog aesthetic."
+            f"블로그 썸네일을 만들어 줘. 주제: {title}. "
+            "플랫 디자인, 그라데이션 배경, 미니멀 아이콘. "
+            "텍스트/글자 없이 아이콘과 도형만 사용."
         )
-        # 사용 가능한 모델을 순서대로 시도
-        img_resp = None
-        for model_name, size in [
-            ("gpt-image-1", "1536x1024"),
-            ("dall-e-3", "1792x1024"),
-            ("dall-e-2", "1024x1024"),
-        ]:
-            try:
-                print(f"Trying image model: {model_name}")
-                img_resp = client.images.generate(
-                    model=model_name,
-                    prompt=img_prompt,
-                    size=size,
-                    n=1,
-                )
-                print(f"Success with model: {model_name}")
+        resp = client.responses.create(
+            model="gpt-4.1-mini",
+            input=img_prompt,
+            tools=[{"type": "image_generation"}],
+        )
+        # 응답에서 이미지 출력 찾기
+        img_bytes = None
+        for item in resp.output:
+            if hasattr(item, "result") and hasattr(item.result, "image"):
+                img_bytes = base64.b64decode(item.result.image)
                 break
-            except Exception as model_err:
-                print(f"  {model_name} failed: {model_err}")
-                continue
-
-        if img_resp and img_resp.data:
-            item = img_resp.data[0]
-            img_bytes = None
-            if hasattr(item, "b64_json") and item.b64_json:
-                img_bytes = base64.b64decode(item.b64_json)
-            elif hasattr(item, "url") and item.url:
-                urllib.request.urlretrieve(item.url, "/tmp/_thumb.png")
-                with open("/tmp/_thumb.png", "rb") as f:
-                    img_bytes = f.read()
-            if img_bytes:
-                os.makedirs(IMAGES_DIR, exist_ok=True)
-                thumb_file = f"{slug}.png"
-                thumb_path = os.path.join(IMAGES_DIR, thumb_file)
-                with open(thumb_path, "wb") as f:
-                    f.write(img_bytes)
-                thumb_url = f"/images/thumbnails/{thumb_file}"
-                print(f"Thumbnail: {thumb_path}")
+            elif hasattr(item, "type") and item.type == "image_generation_call":
+                if hasattr(item, "result"):
+                    img_bytes = base64.b64decode(item.result)
+                    break
+        if not img_bytes:
+            # 출력 구조 디버깅
+            for item in resp.output:
+                print(f"  output item type: {type(item).__name__}, attrs: {[a for a in dir(item) if not a.startswith('_')]}")
+            raise ValueError("No image found in response output")
+        os.makedirs(IMAGES_DIR, exist_ok=True)
+        thumb_file = f"{slug}.png"
+        thumb_path = os.path.join(IMAGES_DIR, thumb_file)
+        with open(thumb_path, "wb") as f:
+            f.write(img_bytes)
+        thumb_url = f"/images/thumbnails/{thumb_file}"
+        print(f"Thumbnail: {thumb_path}")
     except Exception as e:
         print(f"Thumbnail generation failed (post continues): {e}")
 
