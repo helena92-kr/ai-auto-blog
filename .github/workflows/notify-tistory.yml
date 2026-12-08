@@ -1,11 +1,11 @@
-name: 티스토리 발행 알림
+name: "tistory-notify"
 
 on:
   push:
     branches: [main]
     paths:
-      - 'content/posts/**'
-      - 'static/images/thumbnails/**'
+      - "content/posts/**"
+      - "static/images/thumbnails/**"
 
 permissions:
   contents: read
@@ -19,61 +19,44 @@ jobs:
         with:
           fetch-depth: 2
 
-      - name: Find new posts and create issues
+      - name: Create tistory issues
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          SITE_URL: https://helena92-kr.github.io/ai-auto-blog
+          SITE_URL: "https://helena92-kr.github.io/ai-auto-blog"
+        shell: bash
         run: |
-          FILES=$(git diff --name-only --diff-filter=A HEAD~1 HEAD -- 'content/posts/*.md' || true)
+          set -euo pipefail
 
+          FILES=$(git diff --name-only --diff-filter=A HEAD~1 HEAD -- 'content/posts/*.md' || true)
           if [ -z "$FILES" ]; then
             echo "No new posts found"
             exit 0
           fi
 
-          for FILE in $FILES; do
-            if [ ! -f "$FILE" ]; then
-              continue
-            fi
+          while IFS= read -r FILE; do
+            [ -f "$FILE" ] || continue
 
             TITLE=$(sed -n 's/^title: "\(.*\)"/\1/p' "$FILE" | head -1)
-            if [ -z "$TITLE" ]; then
-              TITLE=$(basename "$FILE" .md)
-            fi
+            [ -z "$TITLE" ] && TITLE=$(basename "$FILE" .md)
 
             TAGS=$(sed -n 's/^tags: \[\(.*\)\]/\1/p' "$FILE" | head -1)
-
             THUMB=$(sed -n 's/^thumbnail: "\(.*\)"/\1/p' "$FILE" | head -1)
-
             BODY=$(awk 'BEGIN{c=0} /^---$/{c++; next} c>=2{print}' "$FILE")
 
-            THUMB_SECTION=""
+            THUMB_LINE=""
             if [ -n "$THUMB" ]; then
-              THUMB_SECTION="## 🖼️ 썸네일
-아래 이미지를 다운로드해서 티스토리 대표 이미지로 설정하세요.
-
-![썸네일](${SITE_URL}${THUMB})
-
----
-
-"
+              THUMB_LINE="## Thumbnail\n\n![thumb](${SITE_URL}${THUMB})\n\n---\n\n"
             fi
 
+            ISSUE_BODY=$(printf "## %s\n\n**Tags**: %s\n\n---\n\n%b%s\n\n---\n\n%s" \
+              "$TITLE" "$TAGS" "$THUMB_LINE" \
+              "Copy the content below into Tistory editor (markdown mode)." \
+              "$BODY")
+
             gh issue create \
-              --title "📋 티스토리에 올려주세요: ${TITLE}" \
+              --title "[tistory] ${TITLE}" \
               --label "tistory" \
-              --body "## ${TITLE}
-
-**태그**: ${TAGS}
-
----
-
-${THUMB_SECTION}아래 내용을 티스토리 에디터에 복사해서 붙여넣으세요.
-**마크다운 모드**로 전환한 뒤 붙여넣으면 서식이 유지됩니다.
-
----
-
-${BODY}"
+              --body "$ISSUE_BODY"
 
             echo "Created issue for: $TITLE"
-          done
+          done <<< "$FILES"
