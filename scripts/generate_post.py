@@ -1,13 +1,15 @@
-"""AI 블로그 초안 생성 스크립트 — 매일 2개 (IT·AI 툴 + 연말정산)"""
+"""AI 블로그 초안 생성 스크립트 — 매일 2개 (IT·AI 툴 + 연말정산) + 썸네일"""
 
 import os
 import json
+import base64
 from datetime import datetime, timezone, timedelta
 from openai import OpenAI
 
 KST = timezone(timedelta(hours=9))
 TODAY = datetime.now(KST).strftime("%Y-%m-%d")
 POSTS_DIR = "content/posts"
+IMAGES_DIR = "static/images/thumbnails"
 
 client = OpenAI()
 
@@ -88,14 +90,46 @@ JSON으로 반환: {{"title": "...", "tags": ["...", "..."], "body": "..."}}
     slug = TODAY + "-" + category["name"] + "-" + title[:30].replace(" ", "-").lower()
     slug = "".join(c for c in slug if c.isalnum() or c in "-_")
 
-    front_matter = f"""---
-title: "{title}"
-date: {TODAY}
-draft: true
-categories: ["{category["name"]}"]
-tags: {json.dumps(tags, ensure_ascii=False)}
----
-"""
+    # 썸네일 생성 (DALL-E 3)
+    thumb_path = ""
+    thumb_url = ""
+    try:
+        img_prompt = (
+            f"Clean, modern blog thumbnail illustration for: {title}. "
+            "Flat design style, vibrant gradient background, "
+            "minimal icons and shapes, no text, no letters, no words. "
+            "Professional tech blog aesthetic."
+        )
+        img_resp = client.images.generate(
+            model="dall-e-3",
+            prompt=img_prompt,
+            size="1792x1024",
+            quality="standard",
+            n=1,
+            response_format="b64_json",
+        )
+        os.makedirs(IMAGES_DIR, exist_ok=True)
+        thumb_file = f"{slug}.png"
+        thumb_path = os.path.join(IMAGES_DIR, thumb_file)
+        with open(thumb_path, "wb") as f:
+            f.write(base64.b64decode(img_resp.data[0].b64_json))
+        thumb_url = f"/images/thumbnails/{thumb_file}"
+        print(f"Thumbnail: {thumb_path}")
+    except Exception as e:
+        print(f"Thumbnail generation failed (post continues): {e}")
+
+    front_matter_lines = [
+        "---",
+        f'title: "{title}"',
+        f"date: {TODAY}",
+        "draft: true",
+        f'categories: ["{category["name"]}"]',
+        f"tags: {json.dumps(tags, ensure_ascii=False)}",
+    ]
+    if thumb_url:
+        front_matter_lines.append(f'thumbnail: "{thumb_url}"')
+    front_matter_lines.append("---\n")
+    front_matter = "\n".join(front_matter_lines)
 
     os.makedirs(POSTS_DIR, exist_ok=True)
     path = os.path.join(POSTS_DIR, f"{slug}.md")
