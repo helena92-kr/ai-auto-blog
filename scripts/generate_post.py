@@ -102,17 +102,18 @@ JSON으로 반환: {{"title": "...", "tags": ["...", "..."], "body": "..."}}
             "Professional tech blog aesthetic."
         )
         img_resp = client.images.generate(
-            model="dall-e-3",
+            model="gpt-image-1",
             prompt=img_prompt,
-            size="1792x1024",
-            quality="standard",
+            size="1536x1024",
+            quality="low",
             n=1,
         )
-        img_url = img_resp.data[0].url
+        img_b64 = img_resp.data[0].b64_json
         os.makedirs(IMAGES_DIR, exist_ok=True)
         thumb_file = f"{slug}.png"
         thumb_path = os.path.join(IMAGES_DIR, thumb_file)
-        urllib.request.urlretrieve(img_url, thumb_path)
+        with open(thumb_path, "wb") as f:
+            f.write(base64.b64decode(img_b64))
         thumb_url = f"/images/thumbnails/{thumb_file}"
         print(f"Thumbnail: {thumb_path}")
     except Exception as e:
