@@ -13,7 +13,14 @@ client = OpenAI()
 
 topic = os.environ.get("TOPIC", "").strip()
 if not topic:
-    topic_prompt = "오늘 블로그에 쓸 흥미로운 기술 주제 하나를 한 줄로 제안해 줘."
+    topic_prompt = (
+        "IT·AI 툴 활용법 블로그를 운영 중이야. "
+        "오늘 쓸 주제를 하나만 제안해 줘. "
+        "예시 카테고리: ChatGPT/Claude/Gemini 활용 팁, AI 자동화(n8n·Zapier·Make), "
+        "생산성 앱 사용법, 코딩 없이 AI 쓰는 법, AI 이미지·영상 도구, "
+        "엑셀·노션·구글시트 AI 기능, 개발자 도구 추천. "
+        "검색량이 높고 실용적인 주제를 한 줄로 답해."
+    )
     resp = client.responses.create(model="gpt-4.1-mini", input=topic_prompt)
     topic = resp.output_text.strip()
 
@@ -22,11 +29,13 @@ prompt = f"""아래 주제로 한국어 블로그 글을 써 줘.
 주제: {topic}
 
 규칙:
-- 1500자 내외
+- IT·AI 툴 활용법 블로그 글이야
+- 초보자도 따라할 수 있게 단계별로 설명해
+- 1500~2000자
 - 마크다운 형식
-- 제목은 # 없이 순수 텍스트로
+- 제목은 # 없이 순수 텍스트로, 검색에 잘 걸리게 써
 - 본문만 반환 (front matter 없이)
-- 마지막에 "## 참고 자료" 섹션에 출처 URL을 넣어 줘
+- 마지막에 "## 참고 자료" 섹션에 공식 문서나 출처 URL을 넣어 줘
 
 JSON으로 반환: {{"title": "...", "tags": ["...", "..."], "body": "..."}}
 """
