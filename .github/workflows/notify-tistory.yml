@@ -26,20 +26,34 @@ jobs:
           BEFORE_SHA: ${{ github.event.before }}
         shell: bash
         run: |
-          set -euo pipefail
+          echo "=== Debug ==="
+          echo "BEFORE_SHA: $BEFORE_SHA"
+          echo "HEAD: $(git rev-parse HEAD)"
+          echo "git log --oneline -3:"
+          git log --oneline -3
 
-          echo "Comparing $BEFORE_SHA..HEAD"
-          FILES=$(git diff --name-only --diff-filter=A "$BEFORE_SHA" HEAD -- 'content/posts/*.md' || true)
+          echo "=== Diff ==="
+          git diff --name-only "$BEFORE_SHA" HEAD || echo "diff failed"
+          echo "=== Filtered ==="
+          FILES=$(git diff --name-only --diff-filter=A "$BEFORE_SHA" HEAD -- 'content/posts/*.md') || true
+          echo "FILES: [$FILES]"
+
           if [ -z "$FILES" ]; then
             echo "No new posts found"
             exit 0
           fi
 
-          while IFS= read -r FILE; do
-            [ -f "$FILE" ] || continue
+          echo "$FILES" | while IFS= read -r FILE; do
+            echo "Processing: $FILE"
+            if [ ! -f "$FILE" ]; then
+              echo "  File not found, skip"
+              continue
+            fi
 
             TITLE=$(sed -n 's/^title: "\(.*\)"/\1/p' "$FILE" | head -1)
-            [ -z "$TITLE" ] && TITLE=$(basename "$FILE" .md)
+            if [ -z "$TITLE" ]; then
+              TITLE=$(basename "$FILE" .md)
+            fi
 
             TAGS=$(sed -n 's/^tags: \[\(.*\)\]/\1/p' "$FILE" | head -1)
             THUMB=$(sed -n 's/^thumbnail: "\(.*\)"/\1/p' "$FILE" | head -1)
@@ -47,18 +61,23 @@ jobs:
 
             THUMB_LINE=""
             if [ -n "$THUMB" ]; then
-              THUMB_LINE="## Thumbnail\n\n![thumb](${SITE_URL}${THUMB})\n\n---\n\n"
+              THUMB_LINE=$(printf "## Thumbnail\n\n![thumb](%s%s)\n\n---\n\n" "$SITE_URL" "$THUMB")
             fi
-
-            ISSUE_BODY=$(printf "## %s\n\n**Tags**: %s\n\n---\n\n%b%s\n\n---\n\n%s" \
-              "$TITLE" "$TAGS" "$THUMB_LINE" \
-              "Copy the content below into Tistory editor (markdown mode)." \
-              "$BODY")
 
             gh issue create \
               --title "[tistory] ${TITLE}" \
               --label "tistory" \
-              --body "$ISSUE_BODY"
+              --body "## ${TITLE}
+
+**Tags**: ${TAGS}
+
+---
+
+${THUMB_LINE}Copy below into Tistory (markdown mode).
+
+---
+
+${BODY}"
 
             echo "Created issue for: $TITLE"
-          done <<< "$FILES"
+          done
