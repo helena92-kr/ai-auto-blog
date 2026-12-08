@@ -17,17 +17,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 2
+          fetch-depth: 0
 
       - name: Create tistory issues
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SITE_URL: "https://helena92-kr.github.io/ai-auto-blog"
+          BEFORE_SHA: ${{ github.event.before }}
         shell: bash
         run: |
           set -euo pipefail
 
-          FILES=$(git diff --name-only --diff-filter=A HEAD~1 HEAD -- 'content/posts/*.md' || true)
+          echo "Comparing $BEFORE_SHA..HEAD"
+          FILES=$(git diff --name-only --diff-filter=A "$BEFORE_SHA" HEAD -- 'content/posts/*.md' || true)
           if [ -z "$FILES" ]; then
             echo "No new posts found"
             exit 0
