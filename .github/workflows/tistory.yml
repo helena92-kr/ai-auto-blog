@@ -1,0 +1,45 @@
+name: Tistory Notify
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "content/posts/**.md"
+permissions:
+  contents: read
+  issues: write
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Find and notify
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SITE_URL: https://helena92-kr.github.io/ai-auto-blog
+          BEFORE: ${{ github.event.before }}
+        run: |
+          echo "before=$BEFORE head=$(git rev-parse HEAD)"
+          FILES=$(git diff --name-only --diff-filter=A "$BEFORE" HEAD -- 'content/posts/' || true)
+          echo "files=[$FILES]"
+          if [ -z "$FILES" ]; then echo "nothing"; exit 0; fi
+          echo "$FILES" | while read -r F; do
+            [ -f "$F" ] || continue
+            T=$(sed -n 's/^title: "\(.*\)"/\1/p' "$F" | head -1)
+            [ -z "$T" ] && T=$(basename "$F" .md)
+            TAGS=$(sed -n 's/^tags: \[\(.*\)\]/\1/p' "$F" | head -1)
+            THUMB=$(sed -n 's/^thumbnail: "\(.*\)"/\1/p' "$F" | head -1)
+            BODY=$(awk 'BEGIN{c=0} /^---$/{c++;next} c>=2{print}' "$F")
+            TIMG=""
+            if [ -n "$THUMB" ]; then
+              TIMG="**Thumbnail**: ${SITE_URL}${THUMB}"
+            fi
+            gh issue create --title "[tistory] $T" --label tistory --body "## $T
+          $TIMG
+          **Tags**: $TAGS
+          ---
+          $BODY"
+            echo "done: $T"
+          done
