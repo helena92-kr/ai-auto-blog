@@ -22,10 +22,8 @@ jobs:
           BEFORE: ${{ github.event.before }}
         run: |
           git config core.quotepath false
-          echo "before=$BEFORE head=$(git rev-parse HEAD)"
           FILES=$(git diff --name-only --diff-filter=A "$BEFORE" HEAD -- 'content/posts/' || true)
-          echo "files=[$FILES]"
-          if [ -z "$FILES" ]; then echo "nothing"; exit 0; fi
+          if [ -z "$FILES" ]; then exit 0; fi
           echo "$FILES" | while read -r F; do
             [ -f "$F" ] || continue
             T=$(sed -n 's/^title: "\(.*\)"/\1/p' "$F" | head -1)
@@ -42,5 +40,4 @@ jobs:
           **Tags**: $TAGS
           ---
           $BODY"
-            echo "done: $T"
           done
