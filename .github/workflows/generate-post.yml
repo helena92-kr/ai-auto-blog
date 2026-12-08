@@ -1,0 +1,50 @@
+name: AI 블로그 초안 생성
+
+on:
+  schedule:
+    # 매일 오전 9시(KST) = UTC 0시에 실행
+    - cron: "0 0 * * *"
+  workflow_dispatch:
+    inputs:
+      topic:
+        description: "글 주제 (비우면 AI가 자동 선택)"
+        required: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install openai
+
+      - name: Generate draft post
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          TOPIC: ${{ github.event.inputs.topic }}
+        run: python scripts/generate_post.py
+
+      - name: Create Pull Request
+        uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          commit-message: "draft: AI 생성 블로그 초안"
+          title: "📝 AI 블로그 초안 — 검수 필요"
+          body: |
+            AI가 자동 생성한 블로그 초안입니다.
+
+            **반드시 내용을 검수한 뒤 머지해 주세요.**
+            - [ ] 사실 관계 확인
+            - [ ] 맞춤법/문체 확인
+            - [ ] 불필요한 내용 삭제
+          branch: ai-draft/${{ github.run_id }}
+          delete-branch: true

@@ -1,0 +1,7 @@
+baseURL = "https://yourusername.github.io/blog/"
+languageCode = "ko"
+title = "AI 자동 블로그"
+theme = "ananke"
+
+[params]
+  description = "AI가 초안을 쓰고, 사람이 검수해서 발행하는 블로그"
