@@ -91,7 +91,7 @@ JSON으로 반환: {{"title": "...", "tags": ["...", "..."], "body": "..."}}
     slug = TODAY + "-" + category["name"] + "-" + title[:30].replace(" ", "-").lower()
     slug = "".join(c for c in slug if c.isalnum() or c in "-_")
 
-    # 썸네일 생성 (DALL-E 3)
+    # 썸네일 생성
     thumb_path = ""
     thumb_url = ""
     try:
@@ -101,19 +101,44 @@ JSON으로 반환: {{"title": "...", "tags": ["...", "..."], "body": "..."}}
             "minimal icons and shapes, no text, no letters, no words. "
             "Professional tech blog aesthetic."
         )
-        img_resp = client.images.generate(
-            model="dall-e-2",
-            prompt=img_prompt,
-            size="1024x1024",
-            n=1,
-        )
-        img_url = img_resp.data[0].url
-        os.makedirs(IMAGES_DIR, exist_ok=True)
-        thumb_file = f"{slug}.png"
-        thumb_path = os.path.join(IMAGES_DIR, thumb_file)
-        urllib.request.urlretrieve(img_url, thumb_path)
-        thumb_url = f"/images/thumbnails/{thumb_file}"
-        print(f"Thumbnail: {thumb_path}")
+        # 사용 가능한 모델을 순서대로 시도
+        img_resp = None
+        for model_name, size in [
+            ("gpt-image-1", "1536x1024"),
+            ("dall-e-3", "1792x1024"),
+            ("dall-e-2", "1024x1024"),
+        ]:
+            try:
+                print(f"Trying image model: {model_name}")
+                img_resp = client.images.generate(
+                    model=model_name,
+                    prompt=img_prompt,
+                    size=size,
+                    n=1,
+                )
+                print(f"Success with model: {model_name}")
+                break
+            except Exception as model_err:
+                print(f"  {model_name} failed: {model_err}")
+                continue
+
+        if img_resp and img_resp.data:
+            item = img_resp.data[0]
+            img_bytes = None
+            if hasattr(item, "b64_json") and item.b64_json:
+                img_bytes = base64.b64decode(item.b64_json)
+            elif hasattr(item, "url") and item.url:
+                urllib.request.urlretrieve(item.url, "/tmp/_thumb.png")
+                with open("/tmp/_thumb.png", "rb") as f:
+                    img_bytes = f.read()
+            if img_bytes:
+                os.makedirs(IMAGES_DIR, exist_ok=True)
+                thumb_file = f"{slug}.png"
+                thumb_path = os.path.join(IMAGES_DIR, thumb_file)
+                with open(thumb_path, "wb") as f:
+                    f.write(img_bytes)
+                thumb_url = f"/images/thumbnails/{thumb_file}"
+                print(f"Thumbnail: {thumb_path}")
     except Exception as e:
         print(f"Thumbnail generation failed (post continues): {e}")
 
