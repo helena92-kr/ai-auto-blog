@@ -21,6 +21,7 @@ jobs:
           SITE_URL: https://helena92-kr.github.io/ai-auto-blog
           BEFORE: ${{ github.event.before }}
         run: |
+          git config core.quotepath false
           echo "before=$BEFORE head=$(git rev-parse HEAD)"
           FILES=$(git diff --name-only --diff-filter=A "$BEFORE" HEAD -- 'content/posts/' || true)
           echo "files=[$FILES]"
