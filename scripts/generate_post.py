@@ -134,7 +134,7 @@ JSON으로 반환: {{"title": "...", "tags": ["...", "..."], "body": "..."}}
         "---",
         f'title: "{title}"',
         f"date: {TODAY}",
-        "draft: true",
+        "draft: false",  # PR 검수를 거쳐 머지되면 그대로 발행되도록
         f'categories: ["{category["name"]}"]',
         f"tags: {json.dumps(tags, ensure_ascii=False)}",
     ]
