@@ -1,108 +1,111 @@
 ---
-title: "ChatGPT와 Zapier로 업무 이메일 자동화하는 방법 - 초보자 실전 가이드"
+title: "Zapier로 업무 이메일 자동화하기 — 시트에 한 줄 쓰면 ChatGPT가 메일 초안을 만든다"
 date: 2026-12-08
-draft: true
+draft: false
 categories: ["it-ai"]
-tags: ["ChatGPT", "Zapier", "업무자동화", "이메일자동화", "IT툴활용"]
+tags: ["Zapier", "ChatGPT", "이메일 자동화", "업무 자동화", "Gmail"]
+thumbnail: "/images/thumbnails/2026-12-08-it-ai-chatgpt와-zapier로-업무-이메일-자동화하는-.png"
 ---
 
-업무를 하다 보면 반복적인 이메일 작성과 발송에 많은 시간이 쓰이곤 합니다. 이런 번거로운 작업을 자동화한다면 업무 효율성을 크게 높일 수 있는데요, 이번 글에서는 AI 챗봇 ChatGPT와 자동화 플랫폼 Zapier를 연동해 업무 이메일을 자동화하는 방법을 단계별로 소개합니다. 초보자도 따라 할 수 있도록 아주 쉽게 설명드릴 테니, 꼭 끝까지 읽어보세요.
+거래처 회신, 안내 메일, 후속 연락. 내용은 매번 비슷한데 쓰는 데는 20분씩 걸립니다. 이 반복을 없애는 가장 단순한 방법은 **구글 시트에 한 줄 적으면 ChatGPT가 본문을 쓰고, Gmail 초안까지 만들어 두는** 자동화입니다. Zapier 무료 계정으로 시작할 수 있고, 코드는 한 줄도 쓰지 않습니다.
+
+이 글은 Zapier의 ChatGPT 앱과 Gmail 앱을 쓰는 방법을, 2026년 12월 현재 화면 기준으로 정리했습니다.
 
 ---
 
-## 1. 준비물 및 필요 조건
-
-- ChatGPT API 키 (OpenAI 가입 후 API 발급 필요)
-- Zapier 계정 (무료 또는 유료)
-- 업무에 사용할 이메일 계정(Gmail 추천)
-- 기본적인 Zapier 사용법 (없어도 괜찮음, 글에서 설명함)
-
-
-## 2. ChatGPT API 키 발급받기
-
-1. [OpenAI 홈페이지](https://platform.openai.com)에 가입합니다.
-2. 로그인 후 ‘API Keys’ 메뉴로 이동합니다.
-3. ‘Create new secret key’ 버튼을 클릭해 API 키를 생성하고 복사해 둡니다.
-
-> API 키는 중요한 정보이므로 외부에 노출되지 않게 보관하세요.
-
-
-## 3. Zapier 회원가입 및 로그인
-
-1. [Zapier 홈페이지](https://zapier.com)로 이동해 이메일로 회원 가입합니다.
-2. 로그인 후 ‘Make a Zap’ 버튼을 눌러 새로운 자동화 작업(Zap)을 만듭니다.
-
-
-## 4. Zap 구성하기
-
-여기서는 예시로 ‘새 Google Sheets 행이 추가되면, ChatGPT가 이메일 내용을 작성해 Gmail로 전송’을 만들어보겠습니다.
-
-### 4-1. 트리거(Trigger) 설정: Google Sheets
-
-1. Trigger 앱에서 *Google Sheets*를 선택합니다.
-2. ‘New Spreadsheet Row’ 이벤트를 선택합니다.
-3. Google 계정을 연결합니다.
-4. 자동화를 적용할 스프레드시트와 워크시트(탭)를 선택합니다.
-
-> 스프레드시트에는 이메일 수신자, 제목, 간단한 키워드 또는 요청사항 같은 정보를 한 행에 넣어두면 편리합니다.
-
-
-### 4-2. 액션(Action) 설정 1: ChatGPT에서 이메일 본문 생성
-
-1. Action 앱에서 *OpenAI*를 검색해 선택합니다.
-2. ‘Send Prompt’ 또는 ‘Create Text Completion’을 이벤트로 선택합니다.
-3. OpenAI 계정(API 키) 연결 설정을 진행합니다.
-4. 프롬프트(Prompt) 입력란에 아래와 같이 작성합니다.
+## 만들 것
 
 ```
-다음 정보를 참고해 공손하고 전문적인 이메일 본문을 작성해 주세요:
-수신자 이름: {{Google Sheets의 해당 열}}
-요청 사항: {{Google Sheets의 요청사항 열}}
-
-
-예시 이메일:
-
-{여기에 예시 문장도 넣으면 더 좋음}
+[구글 시트에 새 행]  →  [ChatGPT가 본문 작성]  →  [Gmail 초안 생성]
 ```
 
-5. 모델은 GPT-4 또는 GPT-3.5-turbo를 선택할 수 있는데, 최신 모델일수록 자연스러운 답변이 나옵니다.
+시트에는 이렇게 열을 만들어 둡니다.
 
+| 받는 사람 | 이름 | 요청 사항 | 톤 | 메모 |
+|---|---|---|---|---|
+| buyer@example.com | Kim | 견적서 재발송 요청 | 정중 | 지난주 발송분 누락 |
 
-### 4-3. 액션(Action) 설정 2: 이메일 발송(Gmail)
+Zap이 돌면 "받는 사람"에게 보낼 본문이 자동으로 만들어지고, Gmail 받은편지함에 초안으로 저장됩니다. **발송은 사람이 확인하고 누릅니다.** 처음 몇 주는 이렇게 쓰는 게 안전합니다.
 
-1. Action 앱에서 *Gmail*을 선택합니다.
-2. ‘Send Email’ 이벤트를 선택합니다.
-3. Gmail 계정을 Zapier에 연결합니다.
-4. 수신자(To), 제목(Subject), 본문(Body) 등은 Google Sheets의 데이터와 ChatGPT로 생성한 본문을 연결해 넣습니다.
+---
 
-예를 들어:
-- To: {{Google Sheets의 이메일 주소}}
-- Subject: {{Google Sheets에 입력된 제목}}
-- Body: {{ChatGPT 액션에서 받은 텍스트}}
+## 1단계: Zap 만들기
 
+1. [Zapier](https://zapier.com)에 가입하고 로그인합니다.
+2. **Create → Zap**을 누릅니다. (화면에 따라 'Make a Zap'으로 표시됩니다.)
+3. Trigger에 **Google Sheets**를, Event에 **New Spreadsheet Row**(새 행 추가)를 선택합니다.
+4. 구글 계정을 연결하고, 위에서 만든 스프레드시트와 워크시트를 고릅니다.
 
-## 5. 테스트 및 활성화
+무료 플랜은 월 실행 횟수와 단계 수에 제한이 있습니다. 요금 페이지에서 현재 조건을 확인하고, 우선은 테스트용 시트로 시작하세요.
 
-1. Zapier에서 각 단계별 테스트를 진행합니다.
-2. 문제가 없다면 Zap을 켜서 자동화를 시작합니다.
+---
 
+## 2단계: ChatGPT 액션 — 'Conversation'
 
-## 6. 실제 사용 팁
+1. Action에서 **ChatGPT(OpenAI)** 앱을 고릅니다.
+2. Event는 **Conversation**을 선택합니다. Zapier가 권장하는 액션이고, 최신 Responses API로 동작합니다. (같은 앱의 **Send Prompt**는 예전 Completions API를 쓰는 레거시 액션이라 권장하지 않습니다.)
+3. **계정 연결**: Connect를 누르면 OpenAI 로그인 화면이 열립니다. API 키를 복사해 붙여 넣는 방식이 아니라 계정으로 로그인해 권한을 허용하는 방식이니, 화면 안내를 그대로 따르면 됩니다.
+4. **Model**은 목록에서 고릅니다. 비용을 아끼려면 소형 모델로 시작해 결과가 부족할 때 올리세요.
+5. **Instructions**(역할·톤)에는 회사 공통 규칙을 넣습니다. 예:
 
-- Google Sheets에 입력 시 틀을 정해 두면 체계적 관리 가능
-- ChatGPT 프롬프트는 필요에 따라 조절하며 스타일이나 톤을 변경 가능
-- 이메일 발송 시간 설정이나 조건부 필터링 기능을 활용해 발송 범위 조정 가능
+```
+너는 B2B 거래처 담당자의 비서야.
+- 정중한 존댓말, 인사-본론-마무리 3단 구성
+- 본문은 5문장 이내, 이모지와 감탄 부호 금지
+- 확정되지 않은 일정·금액은 절대 만들어 내지 말고 "확인 후 안내드리겠습니다"로 쓸 것
+```
 
+6. **User message**에는 시트의 열을 매핑합니다.
 
-## 마치며
+```
+받는 사람: {{Name}}
+요청 사항: {{Request}}
+톤: {{Tone}}
+추가 메모: {{Memo}}
+위 내용으로 메일 본문만 작성해 줘. 제목도 한 줄로 제안해 줘.
+```
 
-ChatGPT와 Zapier를 함께 활용하면 반복 업무, 특히 이메일 작성을 크게 간소화할 수 있습니다. AI의 자연어 생성 능력과 Zapier의 강력한 자동화 기능이 만나 업무 생산성이 비약적으로 올라가죠. 오늘 알려드린 단계들을 따라 하시면서 자신만의 업무 프로세스에 맞게 응용해 보세요. 초보자도 손쉽게 적용할 수 있으니, 지금 바로 시작해 보시길 바랍니다.
+---
 
+## 3단계: Gmail 액션 — 처음엔 '초안'
+
+1. Action에서 **Gmail**을 고르고, Event는 **Create Draft**(초안 작성)를 선택합니다.
+2. Gmail 계정을 연결합니다.
+3. **To**에는 `{{Email}}`, **Subject**에는 ChatGPT가 만든 제목, **Body**에는 본문을 매핑합니다.
+
+며칠 써 보고 문장이 마음에 들면 Event를 **Send Email**로 바꿔 완전 자동으로 돌릴 수 있습니다. 다만 아래 조건을 먼저 걸어 두세요.
+
+- 요청 사항이 비어 있으면 발송하지 않기 (Zapier의 **Filter** 단계)
+- 받는 사람 주소 형식이 맞지 않으면 중단
+- 발송 후에는 같은 시트의 "상태" 열에 시각을 기록 (Google Sheets의 **Update Spreadsheet Row** 액션)
+
+---
+
+## 4단계: 테스트와 활성화
+
+1. Zap 편집 화면에서 **Test**를 눌러 각 단계를 차례로 실행합니다.
+2. 시트에 테스트 행을 하나 넣고, Gmail 초안이 실제로 생기는지 확인합니다.
+3. 문제가 없으면 **Publish**(활성화)를 누릅니다.
+
+처음에는 하루 1~2건만 흘려보내고, 프롬프트를 세 번 정도 다듬으면 실무에 쓸 수 있는 수준이 됩니다.
+
+---
+
+## 실무에서 자주 걸리는 부분
+
+- **개인정보**: 고객 이름·연락처·계약 조건이 외부 서비스로 전송됩니다. 회사 규정상 허용되는 범위인지 먼저 확인하세요.
+- **환각**: AI는 없는 일정이나 금액을 만들어 낼 수 있습니다. 위 Instructions처럼 "확정되지 않은 정보는 쓰지 말 것"을 명시하고, 초안 검토 단계를 유지하세요.
+- **실패 알림**: Zap이 실패하면 Zapier가 메일로 알려 줍니다. 이 알림을 끄지 말고, 실패가 반복되면 Task History에서 원인을 확인하세요.
+- **실행 횟수**: 한 건당 단계 수만큼 task가 소모됩니다. 3단계 Zap이면 1건에 3 task입니다. 월 사용량을 보고 단계를 줄이거나 실행 조건을 좁히세요.
+
+---
+
+## 정리
+
+Zapier + ChatGPT + Gmail 조합은 코딩 없이 반복 메일 작성 시간을 크게 줄여 줍니다. 핵심은 세 가지입니다. **Instructions에 회사 톤과 금지 규칙을 적을 것, 처음에는 '초안'으로 돌릴 것, Filter로 빈 값·잘못된 주소를 막을 것.**
 
 ## 참고 자료
 
-- OpenAI API 공식 문서: https://platform.openai.com/docs
-- Zapier OpenAI 통합 가이드: https://zapier.com/apps/openai/integrations
-- Zapier Gmail 통합 가이드: https://zapier.com/apps/gmail/integrations
-- ChatGPT 프롬프트 작성 팁: https://platform.openai.com/docs/guides/chat
-
+- Zapier ChatGPT(OpenAI) 연동: https://zapier.com/apps/chatgpt/integrations
+- Zapier Gmail 연동: https://zapier.com/apps/gmail/integrations
+- OpenAI Responses API 문서: https://platform.openai.com/docs/api-reference/responses
