@@ -1,4 +1,4 @@
-baseURL = "https://yourusername.github.io/blog/"
+baseURL = "https://helena92-kr.github.io/ai-auto-blog/"
 languageCode = "ko"
 title = "AI 자동 블로그"
 theme = "ananke"
